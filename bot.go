@@ -1,8 +1,6 @@
 package main
 
 import (
-	"fmt"
-	"strings"
 	"word-learn/claude"
 	"word-learn/database"
 	"word-learn/telegram"
@@ -12,6 +10,23 @@ type botContext struct {
 	Languages    []string
 	Database     *database.Database
 	lastUpdateId int64
+	Handlers     CommandHandlers
+}
+
+func NewBotContext(db *database.Database) (*botContext, error) {
+	languages, err := db.GetLanguages()
+	if err != nil {
+		return nil, err
+	}
+
+	botCtx := &botContext{
+		Languages:    languages,
+		Database:     db,
+		lastUpdateId: int64(0),
+		Handlers:     initHandlers(),
+	}
+
+	return botCtx, nil
 }
 
 func (bot *botContext) Consume() error {
@@ -35,33 +50,15 @@ func (bot *botContext) HandleTelegram() error {
 		return err
 	}
 
-	langsPrefix := "langs "
-	wordPrefix := "word "
-
 	for _, result := range updates.Result {
 		if result.UpdateId > bot.lastUpdateId {
 			bot.lastUpdateId = result.UpdateId
 		}
 
-		if strings.HasPrefix(result.Message.Text, langsPrefix) {
-			langs := result.Message.Text[len(langsPrefix):]
+		handler := bot.Handlers.Match(result.Message.Text)
 
-			bot.Languages = strings.Split(langs, ", ")
-			err = bot.Database.SetLanguages(bot.Languages)
-			if err != nil {
-				return err
-			}
-
-			err = telegram.SendMessage(fmt.Sprintf("Changed languages to %s", langs), ToString(result.Message.Chat.Id))
-			if err != nil {
-				return err
-			}
-		} else if strings.HasPrefix(result.Message.Text, wordPrefix) {
-			word := result.Message.Text[len(wordPrefix):]
-
-			if err := bot.AddWord(word); err != nil {
-				return err
-			}
+		if err := handler(*bot, result); err != nil {
+			return err
 		}
 	}
 

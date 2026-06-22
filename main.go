@@ -22,10 +22,9 @@ func main() {
 	}
 	defer db.Close()
 
-	botCtx := botContext{
-		Languages:    []string{"angielski", "niemiecki", "hiszpański"},
-		Database:     db,
-		lastUpdateId: int64(0),
+	botCtx, err := NewBotContext(db)
+	if err != nil {
+		panic(err)
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGHUP, syscall.SIGINT, syscall.SIGTERM)

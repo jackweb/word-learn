@@ -47,6 +47,32 @@ func (database Database) SentWord(word, botResponse string) error {
 	return err
 }
 
+func (database Database) GetLanguages() ([]string, error) {
+	rows, err := database.db.Query("SELECT language FROM languages;")
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	words := []string{}
+
+	for {
+		if !rows.Next() {
+			break
+		}
+
+		word := ""
+
+		if err := rows.Scan(&word); err != nil {
+			return nil, err
+		}
+
+		words = append(words, word)
+	}
+
+	return words, nil
+}
+
 func (database Database) SetLanguages(languages []string) error {
 	tx, err := database.db.Begin()
 	if err != nil {
