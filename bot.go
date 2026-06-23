@@ -29,7 +29,7 @@ func NewBotContext(db *database.Database) (*botContext, error) {
 	return botCtx, nil
 }
 
-func (bot *botContext) Consume() error {
+func (bot *botContext) PreconsumeUpdates() error {
 	updates, err := telegram.FetchUpdates("0")
 	if err != nil {
 		return err
@@ -91,4 +91,8 @@ func (bot *botContext) NextWord(chatId string) error {
 
 func (bot *botContext) AddWord(word string) error {
 	return bot.Database.AddWord(word)
+}
+
+func (bot *botContext) HasWord(word string) (bool, error) {
+	return bot.Database.HasWord(word)
 }

@@ -33,7 +33,7 @@ func main() {
 	sendTicker := time.NewTicker(4 * time.Hour)
 	recvTicker := time.NewTicker(2 * time.Second)
 
-	botCtx.Consume()
+	botCtx.PreconsumeUpdates()
 
 	for {
 		select {

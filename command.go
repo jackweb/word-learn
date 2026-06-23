@@ -14,8 +14,29 @@ func initHandlers() CommandHandlers {
 
 	handlers["word"] = func(bc botContext, gur telegram.GetUpdatesResult) error {
 		word := gur.Message.Text[len("word "):]
+		chatId := ToString(gur.Message.Chat.Id)
+
+		exists, err := bc.HasWord(word)
+		if err != nil {
+			return err
+		}
+		if exists {
+			message := "This word already exists"
+			if err := telegram.SendMessage(message, chatId); err != nil {
+				return err
+			}
+
+			return nil
+		}
 
 		if err := bc.AddWord(word); err != nil {
+			return err
+		}
+
+		message := fmt.Sprintf("New word added: %s", word)
+
+		err = telegram.SendMessage(message, chatId)
+		if err != nil {
 			return err
 		}
 
@@ -23,6 +44,7 @@ func initHandlers() CommandHandlers {
 	}
 	handlers["langs"] = func(bc botContext, gur telegram.GetUpdatesResult) error {
 		langs := gur.Message.Text[len("langs "):]
+		chatId := ToString(gur.Message.Chat.Id)
 
 		bc.Languages = strings.Split(langs, ", ")
 		err := bc.Database.SetLanguages(bc.Languages)
@@ -31,7 +53,6 @@ func initHandlers() CommandHandlers {
 		}
 
 		message := fmt.Sprintf("Changed languages to %s", langs)
-		chatId := ToString(gur.Message.Chat.Id)
 
 		err = telegram.SendMessage(message, chatId)
 		if err != nil {

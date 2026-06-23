@@ -104,6 +104,23 @@ func (database Database) AddWord(word string) error {
 	return err
 }
 
+func (database Database) HasWord(word string) (bool, error) {
+	rows, err := database.db.Query("SELECT COUNT(word) FROM words WHERE word = ?;", word)
+	if err != nil {
+		return false, err
+	}
+
+	rows.Next()
+
+	var count int
+
+	if err := rows.Scan(&count); err != nil {
+		return false, err
+	}
+
+	return count > 0, nil
+}
+
 func (database Database) Close() {
 	database.db.Close()
 }
