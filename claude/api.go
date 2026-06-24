@@ -2,6 +2,7 @@ package claude
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -40,7 +41,7 @@ const (
 	MAX_TOKENS        uint   = 4096
 )
 
-func request(prompt string) (*http.Response, error) {
+func request(ctx context.Context, prompt string) (*http.Response, error) {
 	requestBody := RequestBody{
 		Model:     MODEL,
 		MaxTokens: MAX_TOKENS,
@@ -60,7 +61,7 @@ func request(prompt string) (*http.Response, error) {
 	jsonRequestBodyBuffer := bytes.NewBuffer(jsonRequestBody)
 
 	apiToken := os.Getenv("CLAUDE_API_KEY")
-	request, err := http.NewRequest("POST", API_URL, jsonRequestBodyBuffer)
+	request, err := http.NewRequestWithContext(ctx, "POST", API_URL, jsonRequestBodyBuffer)
 	if err != nil {
 		return nil, err
 	}
@@ -96,8 +97,8 @@ Tłumaczenie wyrażenia idiomatycznego: ...`
 	return fmt.Sprintf(template, word, languagesList)
 }
 
-func MakeNewWord(word string, languages []string) (*ResponseBody, error) {
-	response, err := request(createLearnWordPrompt(word, languages))
+func MakeNewWord(ctx context.Context, word string, languages []string) (*ResponseBody, error) {
+	response, err := request(ctx, createLearnWordPrompt(word, languages))
 	if err != nil {
 		return nil, err
 	}

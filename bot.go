@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"word-learn/claude"
 	"word-learn/database"
 	"word-learn/telegram"
@@ -13,7 +14,7 @@ type botContext struct {
 	Handlers     CommandHandlers
 }
 
-func NewBotContext(db *database.Database) (*botContext, error) {
+func NewBotContext(ctx context.Context, db *database.Database) (*botContext, error) {
 	languages, err := db.GetLanguages()
 	if err != nil {
 		return nil, err
@@ -23,14 +24,14 @@ func NewBotContext(db *database.Database) (*botContext, error) {
 		Languages:    languages,
 		Database:     db,
 		lastUpdateId: int64(0),
-		Handlers:     initHandlers(),
+		Handlers:     initHandlers(ctx),
 	}
 
 	return botCtx, nil
 }
 
-func (bot *botContext) PreconsumeUpdates() error {
-	updates, err := telegram.FetchUpdates("0")
+func (bot *botContext) PreconsumeUpdates(ctx context.Context) error {
+	updates, err := telegram.FetchUpdates(ctx, "0")
 	if err != nil {
 		return err
 	}
@@ -44,8 +45,8 @@ func (bot *botContext) PreconsumeUpdates() error {
 	return nil
 }
 
-func (bot *botContext) HandleTelegram() error {
-	updates, err := telegram.FetchUpdates(ToString(bot.lastUpdateId + 1))
+func (bot *botContext) HandleTelegramUpdates(ctx context.Context) error {
+	updates, err := telegram.FetchUpdates(ctx, ToString(bot.lastUpdateId+1))
 	if err != nil {
 		return err
 	}
@@ -65,18 +66,18 @@ func (bot *botContext) HandleTelegram() error {
 	return nil
 }
 
-func (bot *botContext) NextWord(chatId string) error {
+func (bot *botContext) NextWord(ctx context.Context, chatId string) error {
 	word, err := bot.Database.GetWord()
 	if err != nil {
 		return err
 	}
 
-	responseBody, err := claude.MakeNewWord(word, bot.Languages)
+	responseBody, err := claude.MakeNewWord(ctx, word, bot.Languages)
 	if err != nil {
 		return err
 	}
 
-	err = telegram.SendMessage(responseBody.Content[0].Text, chatId)
+	err = telegram.SendMessage(ctx, responseBody.Content[0].Text, chatId)
 	if err != nil {
 		return err
 	}

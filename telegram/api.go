@@ -1,6 +1,7 @@
 package telegram
 
 import (
+	"context"
 	"encoding/json"
 	"io"
 	"net/http"
@@ -52,9 +53,15 @@ type GetUpdates struct {
 	Result []GetUpdatesResult `json:"result"`
 }
 
-func request(method, params string) (*http.Response, error) {
+func request(ctx context.Context, method, params string) (*http.Response, error) {
 	token := os.Getenv("TELEGRAM_BOT_TOKEN")
-	response, err := http.Get(API_URL + token + "/" + method + "?" + params)
+
+	request, err := http.NewRequestWithContext(ctx, "GET", API_URL+token+"/"+method+"?"+params, nil)
+	if err != nil {
+		return nil, err
+	}
+
+	response, err := http.DefaultClient.Do(request)
 	if err != nil {
 		return nil, err
 	}
@@ -74,17 +81,17 @@ func encode(text string) string {
 	return url.QueryEscape(text)
 }
 
-func SendMessage(text, chatId string) error {
+func SendMessage(ctx context.Context, text, chatId string) error {
 	params := sendMessageParams(text, chatId)
-	_, err := request("sendMessage", params)
+	_, err := request(ctx, "sendMessage", params)
 	return err
 }
 
-func FetchUpdates(updatedId string) (GetUpdates, error) {
+func FetchUpdates(ctx context.Context, updatedId string) (GetUpdates, error) {
 	getUpdates := GetUpdates{}
 
 	params := getUpdatesParams(updatedId)
-	response, err := request("getUpdates", params)
+	response, err := request(ctx, "getUpdates", params)
 	if err != nil {
 		return getUpdates, err
 	}

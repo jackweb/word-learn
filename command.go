@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"strings"
 	"word-learn/telegram"
@@ -9,7 +10,7 @@ import (
 type Handler func(botContext, telegram.GetUpdatesResult) error
 type CommandHandlers map[string]Handler
 
-func initHandlers() CommandHandlers {
+func initHandlers(ctx context.Context) CommandHandlers {
 	handlers := make(CommandHandlers)
 
 	handlers["word"] = func(bc botContext, gur telegram.GetUpdatesResult) error {
@@ -22,7 +23,7 @@ func initHandlers() CommandHandlers {
 		}
 		if exists {
 			message := "This word already exists"
-			if err := telegram.SendMessage(message, chatId); err != nil {
+			if err := telegram.SendMessage(ctx, message, chatId); err != nil {
 				return err
 			}
 
@@ -35,7 +36,7 @@ func initHandlers() CommandHandlers {
 
 		message := fmt.Sprintf("New word added: %s", word)
 
-		err = telegram.SendMessage(message, chatId)
+		err = telegram.SendMessage(ctx, message, chatId)
 		if err != nil {
 			return err
 		}
@@ -54,7 +55,7 @@ func initHandlers() CommandHandlers {
 
 		message := fmt.Sprintf("Changed languages to %s", langs)
 
-		err = telegram.SendMessage(message, chatId)
+		err = telegram.SendMessage(ctx, message, chatId)
 		if err != nil {
 			return err
 		}
