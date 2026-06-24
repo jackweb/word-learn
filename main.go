@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"os"
 	"os/signal"
 	"strconv"
@@ -22,18 +23,18 @@ func main() {
 	}
 	defer db.Close()
 
-	botCtx, err := NewBotContext(db)
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGHUP, syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+
+	botCtx, err := NewBotContext(ctx, db)
 	if err != nil {
 		panic(err)
 	}
 
-	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGHUP, syscall.SIGINT, syscall.SIGTERM)
-	defer stop()
-
 	sendTicker := time.NewTicker(4 * time.Hour)
 	recvTicker := time.NewTicker(2 * time.Second)
 
-	botCtx.PreconsumeUpdates()
+	botCtx.PreconsumeUpdates(ctx)
 
 	for {
 		select {
@@ -41,12 +42,16 @@ func main() {
 			println("Bye")
 			return
 		case <-sendTicker.C:
-			if err := botCtx.NextWord(chatId); err != nil {
-				panic(err)
+			if err := botCtx.NextWord(ctx, chatId); err != nil {
+				if !errors.Is(err, context.Canceled) {
+					panic(err)
+				}
 			}
 		case <-recvTicker.C:
-			if err := botCtx.HandleTelegram(); err != nil {
-				panic(err)
+			if err := botCtx.HandleTelegramUpdates(ctx); err != nil {
+				if !errors.Is(err, context.Canceled) {
+					panic(err)
+				}
 			}
 		}
 	}
